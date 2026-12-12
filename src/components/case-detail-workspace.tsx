@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   CalendarDays,
   CheckCircle2,
@@ -211,6 +211,26 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<TabId>('detail')
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState<string | null>(null)
+  const tabSectionRef = useRef<HTMLElement>(null)
+  const tabStripRef = useRef<HTMLDivElement>(null)
+
+  // For buttons outside the tab bar: on small screens the panel they open is
+  // far above them, and its tab may be scrolled out of the strip.
+  function openTab(tab: TabId) {
+    setActiveTab(tab)
+
+    const strip = tabStripRef.current
+    const button = strip?.querySelector(`[data-tab="${tab}"]`)
+
+    if (strip && button) {
+      strip.scrollLeft +=
+        button.getBoundingClientRect().left -
+        strip.getBoundingClientRect().left -
+        16
+    }
+
+    tabSectionRef.current?.scrollIntoView({ block: 'start' })
+  }
 
   const beforeImages = useMemo(
     () => getImagesByKind(caseDetail.case_images, 'before'),
@@ -430,8 +450,14 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
             />
           ) : null}
 
-          <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex gap-2 overflow-x-auto border-b border-slate-200 px-4">
+          <section
+            ref={tabSectionRef}
+            className="scroll-mt-20 rounded-3xl border border-slate-200 bg-white shadow-sm"
+          >
+            <div
+              ref={tabStripRef}
+              className="flex gap-2 overflow-x-auto border-b border-slate-200 px-4"
+            >
               {tabs.map((tab) => {
                 const Icon = tab.icon
                 const active = activeTab === tab.id
@@ -440,6 +466,7 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
                   <button
                     key={tab.id}
                     type="button"
+                    data-tab={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`inline-flex h-14 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-bold transition ${
                       active
@@ -530,7 +557,7 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
                         <div className="font-bold text-slate-950">
                           {faq.question}
                         </div>
-                        <p className="mt-2 leading-7 text-slate-600">
+                        <p className="mt-2 leading-7 break-words whitespace-pre-line text-slate-600">
                           {faq.answer}
                         </p>
                       </div>
@@ -611,7 +638,7 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
             </dl>
             <button
               type="button"
-              onClick={() => setActiveTab('files')}
+              onClick={() => openTab('files')}
               className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold text-blue-700 transition hover:bg-blue-50"
             >
               <FileText className="h-4 w-4" />
@@ -639,7 +666,7 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
               <h2 className="font-bold text-slate-950">คำถามที่พบบ่อย (FAQ)</h2>
               <button
                 type="button"
-                onClick={() => setActiveTab('faq')}
+                onClick={() => openTab('faq')}
                 className="text-sm font-bold text-blue-700"
               >
                 ดูทั้งหมด
@@ -650,7 +677,7 @@ export function CaseDetailWorkspace({ caseDetail }: CaseDetailWorkspaceProps) {
                 <button
                   key={faq.id}
                   type="button"
-                  onClick={() => setActiveTab('faq')}
+                  onClick={() => openTab('faq')}
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
                 >
                   <span className="line-clamp-1">{faq.question}</span>

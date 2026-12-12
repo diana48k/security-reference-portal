@@ -1,3 +1,5 @@
+import { getHomeFaqs } from '@/src/lib/faq-utils'
+import { getPublicFaqs } from '@/src/lib/queries/faqs'
 import { createSupabaseServerClient } from '@/src/lib/supabase/server'
 import { hasSupabasePublicConfig } from '@/src/lib/supabase/config'
 
@@ -54,6 +56,7 @@ export type HomePageData = {
   featuredCases: HomeCase[]
   latestCases: HomeCase[]
   faqs: HomeFaq[]
+  faqCount: number
 }
 
 export type RawHomeCase = Omit<
@@ -131,6 +134,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     featuredCases: [],
     latestCases: [],
     faqs: [],
+    faqCount: 0,
   }
 
   if (!hasSupabasePublicConfig()) {
@@ -141,7 +145,7 @@ export async function getHomePageData(): Promise<HomePageData> {
   const supabase = await createSupabaseServerClient()
 
   try {
-    const [categoriesResult, featuredCasesResult, latestCasesResult, faqsResult] =
+    const [categoriesResult, featuredCasesResult, latestCasesResult, listedFaqs] =
       await Promise.all([
         supabase
           .from('categories')
@@ -164,13 +168,7 @@ export async function getHomePageData(): Promise<HomePageData> {
           .order('published_at', { ascending: false })
           .limit(8),
 
-        supabase
-          .from('faqs')
-          .select('id, question, answer')
-          .eq('is_active', true)
-          .eq('is_global', true)
-          .order('sort_order', { ascending: true })
-          .limit(6),
+        getPublicFaqs(),
       ])
 
     if (categoriesResult.error) {
@@ -185,10 +183,6 @@ export async function getHomePageData(): Promise<HomePageData> {
       throw new Error(latestCasesResult.error.message)
     }
 
-    if (faqsResult.error) {
-      throw new Error(faqsResult.error.message)
-    }
-
     const featuredCases = ((featuredCasesResult.data ?? []) as unknown as RawHomeCase[]).map(
       normalizeCase,
     )
@@ -200,7 +194,8 @@ export async function getHomePageData(): Promise<HomePageData> {
       categories: (categoriesResult.data ?? []) as HomeCategory[],
       featuredCases,
       latestCases,
-      faqs: (faqsResult.data ?? []) as HomeFaq[],
+      faqs: getHomeFaqs(listedFaqs),
+      faqCount: listedFaqs.length,
     }
   } catch (error) {
     console.error('Unable to load home page data.', error)

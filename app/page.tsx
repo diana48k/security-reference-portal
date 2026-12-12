@@ -25,7 +25,7 @@ const iconMap: Record<string, ElementType> = {
 }
 
 export default async function HomePage() {
-  const { categories, featuredCases, latestCases, faqs } =
+  const { categories, featuredCases, latestCases, faqs, faqCount } =
     await getHomePageData()
 
   return (
@@ -82,7 +82,7 @@ export default async function HomePage() {
                 },
                 {
                   label: 'FAQ',
-                  value: faqs.length,
+                  value: faqCount,
                   icon: FileQuestion,
                   href: '/faq',
                 },
@@ -258,7 +258,7 @@ export default async function HomePage() {
 
             {faqs.length > 0 ? (
               <div className="space-y-3">
-                {faqs.slice(0, 5).map((faq) => (
+                {faqs.map((faq) => (
                   <div
                     key={faq.id}
                     className="rounded-2xl border border-slate-200 bg-slate-50 p-4"

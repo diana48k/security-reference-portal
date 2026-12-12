@@ -1,16 +1,14 @@
 import { HelpCircle } from 'lucide-react'
 
 import { PortalShell } from '@/src/components/portal-shell'
-import { createSupabaseServerClient } from '@/src/lib/supabase/server'
+import { getPublicFaqs } from '@/src/lib/queries/faqs'
 
 export const metadata = {
   title: 'FAQ',
 }
 
 export default async function FaqPage() {
-  const db = await createSupabaseServerClient()
-  const { data } = await db.from('faqs').select('id,question,answer').eq('is_active',true).is('case_id',null).order('sort_order')
-  const faqs = data ?? []
+  const faqs = await getPublicFaqs()
 
   return (
     <PortalShell>
@@ -40,10 +38,12 @@ export default async function FaqPage() {
               <article
                 key={faq.id}
                 id={`faq-${faq.id}`}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 break-words shadow-sm"
               >
                 <h2 className="font-bold text-slate-950">{faq.question}</h2>
-                <p className="mt-2 leading-7 text-slate-600">{faq.answer}</p>
+                <p className="mt-2 leading-7 whitespace-pre-line text-slate-600">
+                  {faq.answer}
+                </p>
               </article>
             ))}
           </div>
